@@ -25,8 +25,10 @@ Ajouts de l'interface, de la voix et du cerveau :
   le texte lu est envoyé à Microsoft seulement si tu actives la voix. Texte : LICENCES-ORIGINE/LICENSE-edge-tts.txt
 - ReportLab (https://www.reportlab.com), licence BSD, « Copyright (c) 2000-2025, ReportLab Inc. ». PDF des devis. Texte : LICENCES-ORIGINE/LICENSE-reportlab.txt
 - keyring (MIT), PyYAML (MIT), google-auth-oauthlib et google-api-python-client (Apache 2.0) : installés avec le projet, licences dans leurs paquets.
-- Le cerveau animé (static/cerveau.js) est un dessin ORIGINAL écrit pour ce projet avec three.js, sans copier de code d'ailleurs. Il s'inspire de l'idée
-  des cerveaux « Digital-Brain », dont le dépôt le plus connu (SahilK-027/Digital-Brain) n'est pas sous licence libre (« usage éducatif ») : son code n'est donc PAS utilisé.
-  Aucune bibliothèque d'animation externe (GSAP n'est pas utilisé).
 - Microsoft, Google, Gmail, Drive, Agenda Google, Calendly et WhatsApp sont des marques de leurs propriétaires : Jarvis Chantiers est indépendant
   d'eux et ne prétend à aucun partenariat. La reconnaissance vocale du micro est faite par ton navigateur (il peut l'envoyer à son éditeur).
+- Le cerveau animé utilise le modèle 3D « brain.glb » du dépôt hieudoanm/brain.three.js (https://github.com/hieudoanm/brain.three.js), licence MIT,
+  « Copyright (c) 2026 Hieu Doan ». Fichier static/brain.glb, inchangé. Texte : LICENCES-ORIGINE/LICENSE-brain.three.js-hieudoanm.txt.
+  Ce dépôt dit s'inspirer de bytezpro/threejs-brain-animation (le README de ce dernier indique la licence MIT, mais son dépôt ne contient pas de fichier de licence :
+  nous n'en utilisons aucun code). Le dessin (particules bleu-cyan, neurones qui s'allument, balayage, états) est réécrit pour ce projet avec three.js.
+  Aucune bibliothèque d'animation externe (GSAP n'est pas utilisé).

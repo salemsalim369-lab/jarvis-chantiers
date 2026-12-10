@@ -8,7 +8,7 @@ Un outil d'organisation, proposé par la communauté NAHNAH AI. Aucune promesse 
 **Double-clique sur `Jarvis.bat`.** La première fois il installe tout (5 à 15 minutes), ensuite il ouvre Jarvis dans ton navigateur. La fenêtre reste ouverte s'il y a une erreur.
 
 ## Ce que ça fait
-- **Cerveau animé** (dessin original, three.js) : il respire, s'incline pour « oui », tourne pour « non », ses lumières accélèrent quand Jarvis réfléchit, il pulse avec la voix.
+- **Cerveau holographique** : un vrai cerveau humain en particules bleu-cyan dont des neurones s'allument (modèle `brain.glb` de [hieudoanm/brain.three.js](https://github.com/hieudoanm/brain.three.js), MIT). Petit dans un carré sur l'accueil ; un clic l'agrandit en plein écran, un autre le réduit. Il tourne doucement, s'incline pour « oui », tourne pour « non », ses lumières accélèrent quand Jarvis réfléchit, il pulse avec la voix.
 - **Voix française « Henri »** de Microsoft (bouton pour l'activer et la couper) et **micro** pour parler à Jarvis. Sans clé payante.
 - **Connexions** : Gmail (lecture seule), Google Drive (plusieurs Drive, Jarvis passe au suivant quand l'un est plein), Agenda Google (lecture seule), Calendly (lecture seule). Un assistant pas à pas t'aide à te connecter, sans mot technique.
 - **Chantiers** : dépose un devis ou une facture (PDF ou photo, lus sur ton ordinateur), liste avec avancement, ouvrir le dossier, photos avant et après.
