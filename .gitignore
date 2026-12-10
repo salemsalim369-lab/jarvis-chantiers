@@ -1,0 +1,19 @@
+# Jamais dans le dépôt : environnement, secrets, données de chantier
+.venv/
+__pycache__/
+*.pyc
+installation.log
+client_google.json
+*client_secret*.json
+token*.json
+*.token
+Mes chantiers/
+journal.txt
+dist/
+
+# Jamais dans le depot
+essai-interface.log
+Base Jarvis/
+Contacts/
+drives.json
+Devis préparés/

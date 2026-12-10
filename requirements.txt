@@ -1,0 +1,12 @@
+# Dépendances de Jarvis Chantiers (Python 3.11 à 3.13 ; testé sous Windows avec Python 3.12)
+nicegui>=4.1               # interface dans le navigateur (MIT)
+openjarvis>=1.0.2          # base : OpenJarvis (Apache 2.0)
+docling>=2.0               # lecture des PDF (MIT)
+paddleocr>=3.0             # lecture des photos et scans (Apache 2.0)
+paddlepaddle>=3.0          # moteur de calcul de PaddleOCR (version processeur)
+google-auth-oauthlib>=1.2  # connexion Google (Apache 2.0)
+google-api-python-client>=2.100
+keyring>=25.0              # coffre sécurisé de Windows pour les jetons (MIT)
+pyyaml>=6.0                # fichier de réglages (MIT)
+reportlab>=4.0             # PDF des devis préparés (BSD)
+edge-tts>=7.0              # voix française « Henri » de Microsoft, sans clé payante (LGPL-3.0)

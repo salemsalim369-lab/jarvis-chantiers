@@ -1,0 +1,80 @@
+# ─────────────────────────────────────────────────────────────────────────────
+#  RÉGLAGES DE JARVIS CHANTIERS : tout se modifie ici, en français.
+#  Enregistre le fichier, puis relance Jarvis. Ne mets JAMAIS de mot de passe
+#  ni de clé secrète dans ce fichier.
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Où ranger les dossiers de chantier sur TON ordinateur
+dossier_des_chantiers: "~/Documents/Mes chantiers"
+
+# Nom du dossier créé dans TON Google Drive (si tu connectes Google)
+nom_dossier_drive: "Jarvis Chantiers"
+
+# Les étapes du suivi, dans l'ordre (tu peux en ajouter, en renommer, en retirer)
+etapes_du_suivi:
+  - "devis reçu"
+  - "chantier en cours"
+  - "terminé"
+
+# Les sous-dossiers créés dans chaque chantier (le 1er reçoit le devis, le 2e les photos de fin de chantier)
+sous_dossiers:
+  - "devis"
+  - "photos avant"
+  - "photos après"
+  - "factures"
+
+# Recherche dans ton Gmail (même écriture que la barre de recherche de Gmail)
+recherche_gmail: "has:attachment (devis OR facture) newer_than:365d"
+nombre_maximum_de_mails: 25
+extensions_lues: ["pdf", "jpg", "jpeg", "png"]
+
+# Langue de lecture des photos et scans
+langue_ocr: "fr"
+
+# Fichier d'identifiant Google que TU as créé toi-même (voir GUIDE-INSTALLATION.md). Il reste hors du projet.
+fichier_client_google: "~/jarvis-chantiers-secrets/client_google.json"
+
+# Rangement automatique dans TON Drive (nécessite d'avoir connecté Google). Tu l'actives toi-même dans l'interface, onglet « Rangement ».
+rangement_automatique_drive: false
+
+# Utiliser l'interface depuis ton téléphone (même Wi-Fi) : mets true ; Jarvis affiche alors une adresse et un code à 6 chiffres à saisir sur le téléphone.
+acces_telephone: false
+port_interface: 8080
+
+# Ta signature dans les modèles de messages
+signature: "Prénom Nom"
+
+# Modèles de messages : Jarvis les affiche, il ne les envoie JAMAIS tout seul
+modeles_de_messages:
+  demande_de_devis: |
+    Bonjour,
+
+    Je souhaiterais recevoir un devis pour les travaux suivants : {travaux}.
+    Le chantier se situe : {adresse}.
+
+    Merci d'avance,
+    {signature}
+  relance: |
+    Bonjour,
+
+    Je me permets de revenir vers vous au sujet du devis {numero}. Pouvez-vous me confirmer vos disponibilités ?
+
+    Cordialement,
+    {signature}
+  remerciement: |
+    Bonjour,
+
+    Merci pour la réalisation du chantier {chantier}. Je vous souhaite une bonne continuation.
+
+    Cordialement,
+    {signature}
+
+# Pour préparer tes devis (zone « Devis ») : tes informations. Rien n est envoyé nulle part.
+indicatif_pays: "33"   # pour le bouton WhatsApp (33 = France)
+entreprise:
+  nom: ""
+  adresse: ""
+  siret: ""
+  telephone: ""
+  email: ""
+  mentions: ""   # mentions légales à ajouter en bas du devis (à vérifier avec ton comptable)

@@ -1,0 +1,32 @@
+Jarvis Chantiers
+Copyright 2026 NAHNAH AI (https://ai.nahnah.shop)
+Licence : Apache License 2.0 (fichier LICENSE).
+
+Ce projet s'appuie sur des logiciels libres créés par d'autres. Leurs licences d'origine sont conservées dans le dossier LICENCES-ORIGINE/,
+et leurs auteurs sont cités ici. NAHNAH AI est indépendant : aucun partenariat ni approbation de la part de ces projets ou de Google.
+
+- OpenJarvis (https://github.com/open-jarvis/OpenJarvis), licence Apache 2.0 : base d'assistant personnel local. Auteurs : les contributeurs d'OpenJarvis.
+  Texte : LICENCES-ORIGINE/LICENSE-OpenJarvis.txt
+- docling (https://github.com/docling-project/docling), licence MIT. « Copyright The Docling Contributors ».
+  Texte : LICENCES-ORIGINE/LICENSE-docling.txt
+- PaddleOCR (https://github.com/PaddlePaddle/PaddleOCR), licence Apache 2.0 : auteurs PaddlePaddle / les contributeurs de PaddleOCR.
+  Texte : LICENCES-ORIGINE/LICENSE-PaddleOCR.txt
+
+Les bibliothèques installées avec eux (par exemple PaddlePaddle, PyTorch, les bibliothèques Google) ont chacune leur propre licence, consultable
+dans leur paquet (commande : pip show <nom>). Les modèles de lecture téléchargés au premier usage ont leurs propres conditions : voir les dépôts d'origine.
+
+Ajouts de l'interface, de la voix et du cerveau :
+- NiceGUI (https://github.com/zauberzeug/nicegui), licence MIT. « Copyright (c) 2021 Zauberzeug GmbH ». Interface dans le navigateur.
+  Texte : LICENCES-ORIGINE/LICENSE-NiceGUI.txt
+- three.js (https://github.com/mrdoob/three.js), licence MIT. « Copyright © 2010-2026 three.js authors ». Dessin 3D du cerveau
+  (fichier static/vendor/three.module.min.js, version 0.160.0, inchangé). Texte : LICENCES-ORIGINE/LICENSE-three.js.txt
+- edge-tts (https://github.com/rany2/edge-tts), licence LGPL-3.0 (un fichier en MIT), auteur : rany2 et contributeurs. Bibliothèque utilisée telle quelle,
+  installée à part (pip), non modifiée ni copiée dans ce projet. Elle sert à jouer la voix « Henri » (fr-FR-HenriNeural) du service vocal de Microsoft :
+  le texte lu est envoyé à Microsoft seulement si tu actives la voix. Texte : LICENCES-ORIGINE/LICENSE-edge-tts.txt
+- ReportLab (https://www.reportlab.com), licence BSD, « Copyright (c) 2000-2025, ReportLab Inc. ». PDF des devis. Texte : LICENCES-ORIGINE/LICENSE-reportlab.txt
+- keyring (MIT), PyYAML (MIT), google-auth-oauthlib et google-api-python-client (Apache 2.0) : installés avec le projet, licences dans leurs paquets.
+- Le cerveau animé (static/cerveau.js) est un dessin ORIGINAL écrit pour ce projet avec three.js, sans copier de code d'ailleurs. Il s'inspire de l'idée
+  des cerveaux « Digital-Brain », dont le dépôt le plus connu (SahilK-027/Digital-Brain) n'est pas sous licence libre (« usage éducatif ») : son code n'est donc PAS utilisé.
+  Aucune bibliothèque d'animation externe (GSAP n'est pas utilisé).
+- Microsoft, Google, Gmail, Drive, Agenda Google, Calendly et WhatsApp sont des marques de leurs propriétaires : Jarvis Chantiers est indépendant
+  d'eux et ne prétend à aucun partenariat. La reconnaissance vocale du micro est faite par ton navigateur (il peut l'envoyer à son éditeur).
