@@ -101,8 +101,10 @@ def _tete_application() -> None:
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="mobile-web-app-capable" content="yes">
         <style>
-          #cerveau { width:100%; height:min(46vh,340px); min-height:210px; border-radius:16px; background:radial-gradient(circle at 50% 45%, #0b2230 0%, #0f172a 70%); overflow:hidden; position:relative; }
-          #cerveau.sans-webgl::after { content:"Jarvis"; position:absolute; inset:0; display:grid; place-items:center; color:#2dd4bf; font:700 2rem system-ui; }
+          #cerveau { width:100%; height:100%; border-radius:14px; border:1px solid rgba(34,211,238,.35); box-shadow:0 0 16px rgba(34,211,238,.22); background:radial-gradient(circle at 50% 50%, #08202c 0%, #050b16 75%); overflow:hidden; position:relative; cursor:zoom-in; }
+          #cerveau.plein { position:fixed; inset:0; z-index:6000; border-radius:0; border:0; cursor:zoom-out; }
+          #cerveau.plein::after { content:"Touche pour réduire"; position:absolute; bottom:18px; left:0; right:0; text-align:center; color:rgba(125,211,252,.7); font:500 .85rem system-ui; pointer-events:none; }
+          #cerveau.sans-webgl::before { content:"Jarvis"; position:absolute; inset:0; display:grid; place-items:center; color:#22d3ee; font:700 1.2rem system-ui; }
           #cerveau canvas { display:block; }
         </style>
         <script>
@@ -205,8 +207,9 @@ async def _dire(texte: str, local: bool) -> None:
 
 # ───────────────────────────── Accueil : cerveau, question, connexions ─────────────────────────────
 def _zone_accueil(reglages: dict, rafraichir, local: bool) -> None:
-    ui.html('<div id="cerveau"></div>', sanitize=False).classes("w-full")
-    ui.label("Pose une question : Jarvis cherche dans les documents que tu lui as donnés, cite sa source, et dit « je ne sais pas » plutôt que d'inventer.").classes("text-sm text-gray-600 mt-2")
+    with ui.row().classes("items-center no-wrap gap-3 w-full"):
+        ui.html('<div id="cerveau" title="Touche pour agrandir"></div>', sanitize=False).classes("shrink-0").style("width:min(34vw,150px);height:min(34vw,150px)")
+        ui.label("Pose une question : Jarvis cherche dans les documents que tu lui as donnés, cite sa source, et dit « je ne sais pas » plutôt que d'inventer. Touche le cerveau pour l'agrandir.").classes("text-sm text-gray-600")
     reponse = ui.column().classes("w-full")
 
     async def demander():
