@@ -8,7 +8,7 @@ Un outil d'organisation, proposé par la communauté NAHNAH AI. Aucune promesse 
 **Double-clique sur `Jarvis.bat`.** La première fois il installe tout (5 à 15 minutes), ensuite il ouvre Jarvis dans ton navigateur. La fenêtre reste ouverte s'il y a une erreur.
 
 ## Ce que ça fait
-- **Cerveau holographique** : un vrai cerveau humain en particules bleu-cyan dont des neurones s'allument (modèle `brain.glb` de [hieudoanm/brain.three.js](https://github.com/hieudoanm/brain.three.js), MIT). Petit dans un carré sur l'accueil ; un clic l'agrandit en plein écran, un autre le réduit. Il tourne doucement, s'incline pour « oui », tourne pour « non », ses lumières accélèrent quand Jarvis réfléchit, il pulse avec la voix.
+- **Gros micro animé** : touche-le pour parler en continu ; il s'anime selon l'état (veille, écoute, réflexion, réponse) et réagit à la voix de Jarvis.
 - **Voix française « Henri »** de Microsoft (bouton pour l'activer et la couper) et **micro** pour parler à Jarvis. Sans clé payante.
 - **Connexions** : Gmail (lecture seule), Google Drive (plusieurs Drive, Jarvis passe au suivant quand l'un est plein), Agenda Google (lecture seule), Calendly (lecture seule). Un assistant pas à pas t'aide à te connecter, sans mot technique.
 - **Chantiers** : dépose un devis ou une facture (PDF ou photo, lus sur ton ordinateur), liste avec avancement, ouvrir le dossier, photos avant et après.
@@ -16,7 +16,14 @@ Un outil d'organisation, proposé par la communauté NAHNAH AI. Aucune promesse 
 - **Rangement** : renomme tes dossiers avec le crayon, ajoute-en autant que tu veux.
 - **Contacts et Entreprise** : fiches reliées aux chantiers, cases personnalisées et champs renommables.
 - **Former mon Jarvis** : dépose tes tarifs et documents ; Jarvis cite la source ou dit qu'il ne sait pas.
-- **Application web** : bouton « Installer sur l'écran d'accueil ».
+- **Conversation vocale continue** : un gros micro, le micro reste ouvert, Jarvis répond ; il crée un chantier à la voix, dit les formations et contrôles à venir.
+- **Chantiers** : « Ajouter un chantier » (nom, adresse, client, dates), devis, photos avant / après, documents, factures, ouvriers affectés ; bouton « Partager » WhatsApp sur chaque document.
+- **Devis sur modèles** (bâtiment et travaux sur cordes), logo de l'entreprise, PDF, WhatsApp ; lecture d'un devis ou d'un papier reçu (montant, TVA, adresse).
+- **Équipe** : fiche par ouvrier, formations et certificats avec expiration (rappels), affectation aux chantiers.
+- **Matériel** : fiche par équipement (corde, harnais, longe…), contrôle approfondi tous les 12 mois (rappel un mois avant), chute ou choc, fiche PDF.
+- **Dépenses et entrées** : mois par mois, solde, factures clients à payer, TVA récupérable, gasoil et coût de chaque véhicule, paies et charges, justificatifs. Références (TVA, charges, embauche) pour former Jarvis.
+- **Une version par client** : au lancement, choisis le client ; ses données, sa mémoire et ses connexions Google restent séparées.
+- **Application web** : bouton « Télécharger l'application » (installation sur le téléphone ou l'ordinateur).
 
 ## Confidentialité
 - Tout est traité **sur ton ordinateur**. Rien n'est envoyé à NAHNAH.

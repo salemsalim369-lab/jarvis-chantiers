@@ -22,6 +22,7 @@ sous_dossiers:
   - "photos avant"
   - "photos après"
   - "factures"
+  - "documents"
 
 # Recherche dans ton Gmail (même écriture que la barre de recherche de Gmail)
 recherche_gmail: "has:attachment (devis OR facture) newer_than:365d"

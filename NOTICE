@@ -15,11 +15,9 @@ et leurs auteurs sont cités ici. NAHNAH AI est indépendant : aucun partenariat
 Les bibliothèques installées avec eux (par exemple PaddlePaddle, PyTorch, les bibliothèques Google) ont chacune leur propre licence, consultable
 dans leur paquet (commande : pip show <nom>). Les modèles de lecture téléchargés au premier usage ont leurs propres conditions : voir les dépôts d'origine.
 
-Ajouts de l'interface, de la voix et du cerveau :
+Ajouts de l'interface et de la voix :
 - NiceGUI (https://github.com/zauberzeug/nicegui), licence MIT. « Copyright (c) 2021 Zauberzeug GmbH ». Interface dans le navigateur.
   Texte : LICENCES-ORIGINE/LICENSE-NiceGUI.txt
-- three.js (https://github.com/mrdoob/three.js), licence MIT. « Copyright © 2010-2026 three.js authors ». Dessin 3D du cerveau
-  (fichier static/vendor/three.module.min.js, version 0.160.0, inchangé). Texte : LICENCES-ORIGINE/LICENSE-three.js.txt
 - edge-tts (https://github.com/rany2/edge-tts), licence LGPL-3.0 (un fichier en MIT), auteur : rany2 et contributeurs. Bibliothèque utilisée telle quelle,
   installée à part (pip), non modifiée ni copiée dans ce projet. Elle sert à jouer la voix « Henri » (fr-FR-HenriNeural) du service vocal de Microsoft :
   le texte lu est envoyé à Microsoft seulement si tu actives la voix. Texte : LICENCES-ORIGINE/LICENSE-edge-tts.txt
@@ -27,8 +25,3 @@ Ajouts de l'interface, de la voix et du cerveau :
 - keyring (MIT), PyYAML (MIT), google-auth-oauthlib et google-api-python-client (Apache 2.0) : installés avec le projet, licences dans leurs paquets.
 - Microsoft, Google, Gmail, Drive, Agenda Google, Calendly et WhatsApp sont des marques de leurs propriétaires : Jarvis Chantiers est indépendant
   d'eux et ne prétend à aucun partenariat. La reconnaissance vocale du micro est faite par ton navigateur (il peut l'envoyer à son éditeur).
-- Le cerveau animé utilise le modèle 3D « brain.glb » du dépôt hieudoanm/brain.three.js (https://github.com/hieudoanm/brain.three.js), licence MIT,
-  « Copyright (c) 2026 Hieu Doan ». Fichier static/brain.glb, inchangé. Texte : LICENCES-ORIGINE/LICENSE-brain.three.js-hieudoanm.txt.
-  Ce dépôt dit s'inspirer de bytezpro/threejs-brain-animation (le README de ce dernier indique la licence MIT, mais son dépôt ne contient pas de fichier de licence :
-  nous n'en utilisons aucun code). Le dessin (particules bleu-cyan, neurones qui s'allument, balayage, états) est réécrit pour ce projet avec three.js.
-  Aucune bibliothèque d'animation externe (GSAP n'est pas utilisé).

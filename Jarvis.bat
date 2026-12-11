@@ -46,7 +46,7 @@ echo  Installation terminee.
 echo  Jarvis s'ouvre dans ton navigateur. Ne ferme pas cette fenetre tant que tu l'utilises.
 echo  (Pour arreter Jarvis : ferme cette fenetre.)
 echo.
-".venv\Scripts\python.exe" -m jarvis_chantiers interface
+".venv\Scripts\python.exe" -m jarvis_chantiers lancer
 if errorlevel 1 goto erreur
 goto fin
 
