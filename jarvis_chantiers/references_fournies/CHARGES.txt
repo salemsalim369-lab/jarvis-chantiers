@@ -1,0 +1,11 @@
+Repères sur les charges sociales d'un employeur du bâtiment (indicatif, à faire valider par ton comptable ou sur urssaf.fr)
+
+Le coût d'un salarié pour l'entreprise est plus élevé que son salaire. À côté du salaire brut, l'employeur paie des cotisations patronales (assurance maladie, vieillesse, famille, chômage, accidents du travail, retraite complémentaire, etc.). Ordre de grandeur : ces cotisations représentent souvent entre 20 % et 45 % du salaire brut, plus faibles pour les bas salaires grâce aux allègements, plus élevées au-dessus. Le montant exact vient de la fiche de paie et des déclarations : utilise les chiffres de ton comptable ou de ton logiciel de paie.
+
+Le salarié reçoit son salaire net après ses propres cotisations. L'entreprise paie en plus les cotisations patronales et reverse aussi les cotisations salariales retenues sur la fiche de paie.
+
+Particularités du bâtiment : cotisations aux caisses de congés payés du BTP, à la caisse d'intempéries, à la prévoyance et à la retraite complémentaire de la branche, selon la convention collective applicable à ton entreprise. Demande à ton comptable la liste exacte pour ton activité (travaux en hauteur sur cordes).
+
+Déclaration et paiement : les cotisations se déclarent avec la DSN (déclaration sociale nominative), chaque mois, et se paient à l'URSSAF et aux caisses concernées aux dates d'échéance. Dans Jarvis, enregistre chaque paie (onglet « Comptabilité », « Paie d'un employé ») : salaire net et charges, avec la date. Garde les bulletins de paie.
+
+Sécurité : pour un cordiste, l'entreprise doit aussi prévoir les formations obligatoires (travail en hauteur, sauvetage, sécurité), le suivi médical et le matériel de protection : ce sont des dépenses à enregistrer avec leurs justificatifs.

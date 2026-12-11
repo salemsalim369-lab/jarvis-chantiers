@@ -1,0 +1,11 @@
+Repères sur la TVA dans le bâtiment (indicatif, à faire valider par ton comptable ou sur service-public.fr / impots.gouv.fr)
+
+Taux de TVA en France métropolitaine : taux normal 20 %, taux intermédiaire 10 %, taux réduit 5,5 %. Le taux de 10 % s'applique en général aux travaux d'amélioration, de transformation, d'aménagement et d'entretien dans un logement achevé depuis plus de 2 ans. Le taux de 5,5 % concerne notamment certains travaux de rénovation énergétique dans un logement de plus de 2 ans. Les travaux dans des locaux professionnels ou des constructions neuves sont en général à 20 %. Pour le taux réduit, le client remet une attestation à conserver avec le devis.
+
+Sous-traitance dans le bâtiment : quand tu travailles comme sous-traitant pour une entreprise principale, la TVA est en général « autoliquidée » (article 283-2 nonies du CGI) : tu factures hors taxes avec la mention « Autoliquidation » et c'est l'entreprise qui te confie le travail qui déclare la TVA. Vérifie avec ton comptable avant de facturer.
+
+Récupérer la TVA sur tes achats : la TVA figurant sur une facture d'achat à ton nom (matériel, location de nacelle, carburant dans certaines limites, sous-traitance, équipements de sécurité) peut être déduite de la TVA que tu dois, si la dépense sert à ton activité. Il faut une facture en bonne forme, au nom de l'entreprise, avec la TVA détaillée. Certaines dépenses sont exclues ou limitées (par exemple une partie du carburant, certains véhicules, les repas, les cadeaux, le logement) : demande à ton comptable.
+
+Déclaration : la TVA se déclare chaque mois ou chaque trimestre selon ton régime (réel normal, réel simplifié, franchise en base). Respecte les dates limites.
+
+Justificatifs : conserve toutes tes factures d'achat et de vente, tickets et relevés. Les pièces fiscales se conservent en général 6 ans, les pièces comptables 10 ans. Sans justificatif, la TVA et la dépense peuvent être remises en cause lors d'un contrôle.

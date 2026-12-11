@@ -1,0 +1,11 @@
+Repères pour embaucher un salarié dans le bâtiment (indicatif, à faire valider par ton comptable ou sur travail-emploi.gouv.fr / urssaf.fr)
+
+Avant l'embauche : fais la DPAE (déclaration préalable à l'embauche) auprès de l'URSSAF, au plus tôt 8 jours avant la prise de poste et avant le premier jour de travail. Prépare un contrat de travail écrit (obligatoire pour un CDD, fortement conseillé pour un CDI) qui indique le poste, le salaire, la durée du travail et la convention collective applicable.
+
+Convention collective : le bâtiment relève de conventions collectives spécifiques (ouvriers, ETAM, cadres). Elles fixent les classifications, les salaires minimums, les indemnités et les congés. Demande à ton comptable laquelle s'applique.
+
+Santé et sécurité : un salarié sur un poste à risque (travail en hauteur, travaux sur cordes) a droit à un suivi médical renforcé par la médecine du travail, à organiser avant l'affectation au poste. Les formations de sécurité (travail en hauteur, sauvetage, premiers secours, certificat de cordiste selon le métier) doivent être à jour : enregistre-les dans l'onglet « Employés » avec leur date d'expiration, Jarvis te préviendra. Le matériel de protection (cordes, harnais, longes, antichutes) se contrôle au moins tous les 12 mois par une personne compétente : onglet « Matériel ».
+
+Documents à conserver : registre unique du personnel, copie du contrat, DPAE, pièce d'identité et titre de travail si besoin, attestation de formation, aptitude médicale. À l'embauche : mutuelle d'entreprise (obligatoire pour la plupart des salariés), bulletin de paie chaque mois, affiliation aux caisses du BTP.
+
+Coût : le coût pour l'entreprise comprend le salaire brut, les cotisations patronales, les formations, le matériel de sécurité et le suivi médical. Utilise l'onglet « Comptabilité » pour suivre ce que tu paies chaque mois.
