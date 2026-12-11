@@ -22,12 +22,12 @@ def reglages_isoles(tmp_path, monkeypatch):
 async def test_page_et_onglets(user: User, reglages_isoles):
     await user.open("/")
     await user.should_see("Jarvis Chantiers")
-    await user.should_see("Installer sur l'écran d'accueil")
+    await user.should_see("Télécharger l'application")
     await user.should_see("Connexions")
     await user.should_see("Ajouter un Drive")
     await user.should_see("Calendly")
     user.find("Chantiers").click()
-    await user.should_see("Déposer un devis ou une facture")
+    await user.should_see("Lire un devis ou un papier reçu")
     await user.should_see("Aucun chantier pour le moment")
     user.find("Rangement").click()
     await user.should_see("factures")
@@ -57,7 +57,7 @@ async def test_onglets_contacts_entreprise_formation_devis(user: User, reglages_
     user.find("Former mon Jarvis").click()
     await user.should_see("Aucun document pour le moment")
     user.find("Devis").click()
-    await user.should_see("Préparer le devis (PDF)")
+    await user.should_see("Utiliser ce modèle")
 
 
 async def test_question_sans_document_repond_je_ne_sais_pas(user: User, reglages_isoles):
