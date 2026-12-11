@@ -17,7 +17,7 @@ from .journal import noter
 
 LIBELLES_CONTACT = {"nom": "Nom", "telephone": "Téléphone", "email": "E-mail", "adresse": "Adresse", "notes": "Notes"}
 LIBELLES_ENTREPRISE = {"nom": "Nom de l'entreprise", "adresse": "Adresse", "siret": "SIRET", "tva": "N° de TVA", "telephone": "Téléphone", "email": "E-mail"}
-TYPES = {"client": "Clients", "collaborateur": "Collaborateurs", "autre": "Autres contacts"}
+TYPES = {"client": "Clients", "entreprise_cliente": "Entreprises clientes", "collaborateur": "Collaborateurs", "autre": "Autres contacts"}
 
 
 def _fichier(reglages: dict, nom: str) -> Path:
@@ -124,6 +124,36 @@ def rechercher(d: dict, texte: str) -> list[dict]:
     return [c for c in d["contacts"] if t in json.dumps(c["valeurs"], ensure_ascii=False).lower() or any(t in e["valeur"].lower() for e in c["extras"].values())]
 
 
+LOGO_EXTENSIONS = (".png", ".jpg", ".jpeg")
+
+
+def logo_entreprise(reglages: dict) -> Path | None:
+    """Logo de l'entreprise (copié dans « Contacts/logo.* »), ou None."""
+    for ext in LOGO_EXTENSIONS:
+        f = _fichier(reglages, "logo" + ext)
+        if f.is_file():
+            return f
+    return None
+
+
+def definir_logo(reglages: dict, source: str | Path) -> Path:
+    """Copie le logo choisi (png ou jpg) ; l'original n'est pas touché, l'ancien logo est remplacé."""
+    import shutil
+
+    source = Path(source)
+    ext = source.suffix.lower()
+    if ext not in LOGO_EXTENSIONS:
+        raise ValueError("Le logo doit être une image PNG ou JPG.")
+    for e in LOGO_EXTENSIONS:
+        ancien = _fichier(reglages, "logo" + e)
+        if ancien.is_file():
+            ancien.unlink()
+    cible = _fichier(reglages, "logo" + ext)
+    shutil.copy2(source, cible)
+    noter(reglages, "logo_defini")
+    return cible
+
+
 def entreprise_pour_devis(reglages: dict) -> dict:
     """Coordonnées de l'entreprise au format attendu par devis_prepare (la fiche Entreprise prime sur reglages.yaml)."""
     base = dict(reglages.get("entreprise") or {})
@@ -133,6 +163,9 @@ def entreprise_pour_devis(reglages: dict) -> dict:
             base[cle] = v[cle]
     if v.get("siret"):
         base["siret"] = v["siret"]
+    logo = logo_entreprise(reglages)
+    if logo:
+        base["logo"] = str(logo)
     if v.get("tva"):
         base["mentions"] = (base.get("mentions", "") + f"\nN° de TVA : {v['tva']}").strip()
     return base

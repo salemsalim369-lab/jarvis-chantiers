@@ -181,3 +181,78 @@ def ajouter_fichier(reglages: dict, dossier: Path, sous_dossier: str, source: st
     shutil.copy2(source, destination)
     noter(reglages, "fichier_range", octets=destination.stat().st_size)
     return destination
+
+
+def creer_chantier(reglages: dict, nom: str, adresse: str = "", client: str = "", date_debut: str = "", date_fin: str = "") -> Path:
+    """Crée un chantier vide (« Ajouter un chantier ») : nom, adresse, client, dates. Les devis, photos, documents et factures s'y ajoutent ensuite.
+    Ne remplace jamais un dossier existant (un numéro est ajouté)."""
+    nom = (nom or "").strip()
+    if not nom:
+        raise ValueError("Le nom du chantier est vide.")
+    for d in (date_debut, date_fin):
+        if d:
+            dt.date.fromisoformat(d)  # AAAA-MM-JJ, sinon erreur claire
+    base = nom_sur(f"{date_debut or dt.date.today().isoformat()} {nom}")
+    dossier = racine(reglages) / base
+    n = 2
+    while dossier.exists():
+        dossier = racine(reglages) / nom_sur(f"{base} ({n})")
+        n += 1
+    dossier.mkdir(parents=True)
+    for sous in list(reglages["sous_dossiers"]) + [nom_role(reglages, r) for r in ROLES] + ["documents"]:
+        (dossier / nom_sur(sous)).mkdir(exist_ok=True)
+    etapes = reglages["etapes_du_suivi"]
+    ecrire_suivi(
+        dossier,
+        {
+            "etape": etapes[0],
+            "historique": [{"etape": etapes[0], "date": dt.date.today().isoformat()}],
+            "devis": [],
+            "photos": [],
+            "infos": {"nom": nom, "adresse": adresse.strip(), "client": client.strip(), "date_debut": date_debut, "date_fin": date_fin},
+        },
+    )
+    noter(reglages, "chantier_cree", etape=etapes[0])
+    return dossier
+
+
+def trouver_chantier(reglages: dict, texte: str) -> Path | None:
+    """Retrouve un chantier par une partie de son nom."""
+    t = re.sub(r"\s+", " ", (texte or "").lower()).strip()
+    if not t:
+        return None
+    for p in lister_chantiers(reglages):
+        if t in p.name.lower():
+            return p
+    return None
+
+
+def infos(dossier: Path) -> dict:
+    """Nom, adresse, client et dates du chantier, que le chantier vienne d'un devis lu ou ait été créé à la main."""
+    s = lire_suivi(dossier)
+    i = dict(s.get("infos") or {})
+    d = (s.get("devis") or [{}])[0]
+    return {
+        "nom": i.get("nom") or dossier.name,
+        "adresse": i.get("adresse") or d.get("chantier_adresse") or "",
+        "client": i.get("client") or d.get("client") or "",
+        "date_debut": i.get("date_debut") or d.get("date_debut_travaux") or "",
+        "date_fin": i.get("date_fin") or "",
+    }
+
+
+def modifier_infos(reglages: dict, dossier: Path, **valeurs: str) -> dict:
+    s = lire_suivi(dossier)
+    i = s.setdefault("infos", {})
+    for cle in ("nom", "adresse", "client", "date_debut", "date_fin"):
+        if valeurs.get(cle) is not None:
+            if cle.startswith("date") and valeurs[cle]:
+                dt.date.fromisoformat(valeurs[cle])
+            i[cle] = valeurs[cle].strip()
+    ecrire_suivi(dossier, s)
+    return infos(dossier)
+
+
+def fichiers_du_chantier(reglages: dict, dossier: Path) -> dict[str, list[Path]]:
+    """Tous les fichiers du chantier, par sous-dossier (devis, photos avant, photos après, factures, documents…). Lecture seule."""
+    return {sous.name: sorted(f for f in sous.iterdir() if f.is_file()) for sous in sorted(p for p in dossier.iterdir() if p.is_dir())}

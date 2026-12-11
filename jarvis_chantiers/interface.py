@@ -20,7 +20,7 @@ from pathlib import Path
 from fastapi import Request, Response
 from nicegui import app, run, ui
 
-from . import agenda, assistant_google, connaissances, contacts, devis_prepare, dossiers, drives, google_acces
+from . import agenda, assistant_google, commandes_vocales, comptabilite, connaissances, contacts, devis_prepare, dossiers, drives, employes, google_acces, profils, synchro_memoire, zones
 from .extraction import Devis, champs_manquants, extraire_devis
 from .reglages import charger_reglages
 from .reglages_ecriture import ecrire_liste, ecrire_valeur
@@ -101,11 +101,7 @@ def _tete_application() -> None:
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="mobile-web-app-capable" content="yes">
         <style>
-          #cerveau { width:100%; height:100%; border-radius:14px; border:1px solid rgba(34,211,238,.35); box-shadow:0 0 16px rgba(34,211,238,.22); background:radial-gradient(circle at 50% 50%, #08202c 0%, #050b16 75%); overflow:hidden; position:relative; cursor:zoom-in; }
-          #cerveau.plein { position:fixed; inset:0; z-index:6000; border-radius:0; border:0; cursor:zoom-out; }
-          #cerveau.plein::after { content:"Touche pour réduire"; position:absolute; bottom:18px; left:0; right:0; text-align:center; color:rgba(125,211,252,.7); font:500 .85rem system-ui; pointer-events:none; }
-          #cerveau.sans-webgl::before { content:"Jarvis"; position:absolute; inset:0; display:grid; place-items:center; color:#22d3ee; font:700 1.2rem system-ui; }
-          #cerveau canvas { display:block; }
+          @media (max-width: 640px) { .q-btn { min-height:44px; } .q-tab { min-height:54px; } .q-field__native, .q-field__input { font-size:16px; } }
         </style>
         <script>
           // Application web installable : on garde l'invitation du navigateur pour le bouton « Installer sur l'écran d'accueil »
@@ -131,40 +127,98 @@ def _tete_application() -> None:
             r.onend = () => fin({erreur: 'aucun'});
             try { window.jarvisCerveau && window.jarvisCerveau.couper(); r.start(); } catch (e) { fin({erreur: 'echec'}); }
           });
+          // Conversation vocale CONTINUE : le micro reste ouvert, Jarvis répond à voix haute. Pendant qu'il parle, le micro se met en pause (il ne s'écoute pas lui-même),
+          // puis se rouvre tout seul. S'arrête avec « Arrêter la conversation » ou si l'accès au micro est refusé.
+          window.__conv = { actif: false, rec: null, parle: false, branche: false };
+          window.__convDemarrer = () => {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) return 'non_supporte';
+            if (!window.isSecureContext) return 'non_securise';
+            const c = window.__conv;
+            if (c.actif) return 'deja';
+            c.actif = true;
+            if (window.jarvisCerveau) window.jarvisCerveau.etat('ecoute');
+            const lancer = () => {
+              if (!c.actif || c.parle || c.rec) return;
+              const r = new SR(); c.rec = r;
+              r.lang = 'fr-FR'; r.continuous = true; r.interimResults = false; r.maxAlternatives = 1;
+              r.onresult = (e) => {
+                for (let i = e.resultIndex; i < e.results.length; i++) {
+                  if (e.results[i].isFinal) { const t = e.results[i][0].transcript.trim(); if (t) emitEvent('jarvis_voix', t); }
+                }
+              };
+              r.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { c.actif = false; emitEvent('jarvis_voix_erreur', e.error); } };
+              r.onend = () => { c.rec = null; if (c.actif && !c.parle) setTimeout(lancer, 250); };
+              try { r.start(); } catch (err) { c.rec = null; setTimeout(lancer, 800); }
+            };
+            c.lancer = lancer;
+            if (!c.branche) {
+              c.branche = true;
+              window.addEventListener('jarvis-parole-debut', () => { c.parle = true; try { c.rec && c.rec.stop(); } catch (e) {} });
+              window.addEventListener('jarvis-parole-fin', () => { c.parle = false; if (c.actif) setTimeout(c.lancer, 400); });
+            }
+            lancer();
+            return 'ok';
+          };
+          window.__convArreter = () => { const c = window.__conv; c.actif = false; try { c.rec && c.rec.stop(); } catch (e) {} c.rec = null; if (window.jarvisCerveau) window.jarvisCerveau.etat('repos'); };
           window.__dire = async (texte, local) => {
             if (!window.__voix.actif || !window.jarvisCerveau) return;
             if (local) { window.jarvisCerveau.parler('/voix?texte=' + encodeURIComponent(texte.slice(0, 600))); }
             else { window.jarvisCerveau.parlerNavigateur(texte.slice(0, 600)); }
           };
         </script>
-        <script type="module" src="/static/cerveau.js?v=__V__"></script>
-        """.replace("__V__", str(int((STATIQUE / "cerveau.js").stat().st_mtime)))
+        <script src="/static/micro.js?v=__V__"></script>
+        """.replace("__V__", str(int((STATIQUE / "micro.js").stat().st_mtime)))
     )
 
 
+URL_ZIP = "https://github.com/salemsalim369-lab/jarvis-chantiers/releases/latest/download/jarvis-chantiers.zip"
+
+
 async def _installer_ecran_accueil() -> None:
-    resultat = await ui.run_javascript("window.__installer ? window.__installer() : 'indisponible'")
-    if resultat == "accepted":
-        ui.notify("Jarvis est installé sur ton écran d'accueil.", type="positive")
-        return
+    """Fenêtre « Télécharger l'application » : installation sur le téléphone ou l'ordinateur, adresse pour le téléphone, téléchargement du programme."""
+    reglages = charger_reglages()
     with ui.dialog() as fenetre, ui.card().classes("w-full max-w-md"):
-        ui.label("Installer sur l'écran d'accueil").classes("text-lg font-bold")
+        ui.label("Télécharger l'application").classes("text-lg font-bold")
+
+        async def installer():
+            resultat = await ui.run_javascript("window.__installer ? window.__installer() : 'indisponible'")
+            if resultat == "accepted":
+                ui.notify("Jarvis est installé sur ton écran d'accueil.", type="positive")
+                fenetre.close()
+            elif resultat == "indisponible":
+                ui.notify("Ce navigateur ne propose pas l'installation directe ici : suis les étapes ci-dessous.", type="info")
+
+        ui.button("Installer maintenant", icon="download", on_click=installer).props("color=orange no-caps size=lg").classes("w-full").mark("installer-maintenant")
         ui.markdown(
-            "- **Android (Chrome)** : menu ⋮ puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».\n"
-            "- **iPhone (Safari)** : bouton Partager puis « Sur l'écran d'accueil ».\n"
-            "- **Ordinateur (Chrome ou Edge)** : icône d'installation à droite de la barre d'adresse.\n\n"
-            "L'installation complète demande une adresse sécurisée : elle fonctionne sur cet ordinateur (`localhost`). "
-            "Depuis un téléphone sur le Wi-Fi, le raccourci sur l'écran d'accueil fonctionne, mais sans l'icône d'installation du navigateur."
+            "**Sur le téléphone (Android, Chrome)** : menu ⋮ puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».\n\n"
+            "**iPhone (Safari)** : bouton Partager puis « Sur l'écran d'accueil ».\n\n"
+            "**Ordinateur (Chrome ou Edge)** : icône d'installation à droite de la barre d'adresse."
         )
+        if reglages.get("acces_telephone"):
+            ui.label(f"Sur ton téléphone (même Wi-Fi), ouvre : http://{_adresse_reseau()}:{reglages.get('port_interface', 8080)}  ·  code : {CODE_ACCES}").classes("font-bold text-sm")
+        else:
+
+            async def activer():
+                if await _valide("Activer l'accès depuis le téléphone", "Jarvis affichera une adresse et un code à 6 chiffres à saisir sur le téléphone (même Wi-Fi). Il faudra fermer Jarvis puis le rouvrir.", "Activer"):
+                    ecrire_valeur("acces_telephone", True)
+                    ui.notify("C'est noté : ferme Jarvis et rouvre-le, l'adresse pour le téléphone s'affichera ici.", type="positive")
+
+            ui.button("Activer l'accès depuis mon téléphone", icon="phone_android", on_click=activer).props("flat no-caps")
+        ui.link("Télécharger Jarvis pour un autre ordinateur (fichier zip)", URL_ZIP, new_tab=True).classes("text-sm")
+        ui.label("Le raccourci sur l'écran d'accueil fonctionne depuis un téléphone sur le Wi-Fi ; l'installation complète demande l'adresse localhost (sur l'ordinateur) ou une adresse sécurisée.").classes("text-xs text-gray-600")
         ui.button("Fermer", on_click=fenetre.close).props("flat no-caps")
     fenetre.open()
 
 
 def _barre_haut(local: bool) -> None:
     with ui.header().classes("items-center justify-between bg-slate-900 text-white flex-wrap gap-2 py-1"):
-        ui.label("Jarvis Chantiers").classes("text-xl font-bold")
+        with ui.row().classes("items-center gap-2"):
+            ui.label("Jarvis Chantiers").classes("text-xl font-bold")
+            if profils.profil_actif():
+                ui.badge(f"Client : {profils.profil_actif()}", color="teal").props("outline").tooltip("Les données de ce client sont séparées de celles des autres clients")
         with ui.row().classes("items-center gap-1"):
-            ui.button("Installer sur l'écran d'accueil", icon="install_mobile", on_click=_installer_ecran_accueil).props("flat color=white dense no-caps")
+            ui.button("Télécharger l'application", icon="download", on_click=_installer_ecran_accueil).props("color=orange no-caps dense").classes("text-weight-bold").mark("telecharger-appli")
             _bouton_voix(local)
 
 
@@ -207,18 +261,30 @@ async def _dire(texte: str, local: bool) -> None:
 
 # ───────────────────────────── Accueil : cerveau, question, connexions ─────────────────────────────
 def _zone_accueil(reglages: dict, rafraichir, local: bool) -> None:
-    with ui.row().classes("items-center no-wrap gap-3 w-full"):
-        ui.html('<div id="cerveau" title="Touche pour agrandir"></div>', sanitize=False).classes("shrink-0").style("width:min(34vw,150px);height:min(34vw,150px)")
-        ui.label("Pose une question : Jarvis cherche dans les documents que tu lui as donnés, cite sa source, et dit « je ne sais pas » plutôt que d'inventer. Touche le cerveau pour l'agrandir.").classes("text-sm text-gray-600")
+    with ui.column().classes("items-center w-full gap-1"):
+        ui.html('<div id="jarvis-micro"></div>', sanitize=False).style("width:min(80vw,340px)")
+        ui.label("Touche le gros micro : la conversation vocale démarre et le micro reste ouvert. Ou écris ta question ci-dessous : Jarvis cherche dans tes documents, cite sa source, et dit « je ne sais pas » plutôt que d'inventer.").classes("text-sm text-gray-600 text-center")
     reponse = ui.column().classes("w-full")
 
-    async def demander():
-        question = champ.value.strip()
+    async def repondre_a(question: str) -> None:
+        """Une question (tapée ou dite) : réflexion, réponse citée, voix. Les mêmes étapes pour le clavier, le micro et la conversation continue."""
+        question = question.strip()
         if not question:
             return
-        champ.value = ""
         reponse.clear()
         ui.run_javascript("window.jarvisCerveau && window.jarvisCerveau.etat('reflexion')")
+        commande = await run.io_bound(commandes_vocales.executer, charger_reglages(), question)
+        if commande is not None:
+            ui.run_javascript("window.jarvisCerveau && window.jarvisCerveau.etat('oui')")
+            with reponse:
+                ui.label(f"Toi : {question}").classes("text-sm text-gray-600")
+                with ui.card().classes("w-full"):
+                    ui.label(commande).classes("whitespace-pre-line")
+            ui.notify(commande, type="positive", multi_line=True)
+            await _dire(commande, local)
+            if commande.startswith(("C'est fait", "Noté")):
+                rafraichir()  # le chantier ou l'événement apparaît dans les onglets
+            return
         resultat = await run.io_bound(connaissances.repondre, charger_reglages(), question)
         ui.run_javascript(f"window.jarvisCerveau && window.jarvisCerveau.etat('{'oui' if resultat['sait'] else 'non'}')")
         with reponse:
@@ -227,6 +293,54 @@ def _zone_accueil(reglages: dict, rafraichir, local: bool) -> None:
                 ui.label(resultat["reponse"]).classes("whitespace-pre-line")
         court = resultat["sources"][0]["extrait"][:300] if resultat["sait"] else resultat["reponse"]
         await _dire(court, local)
+
+    async def demander():
+        question = champ.value.strip()
+        champ.value = ""
+        await repondre_a(question)
+
+    # Conversation continue : le navigateur envoie chaque phrase dite (évènement « jarvis_voix »)
+    ui.on("jarvis_voix", lambda e: repondre_a(str(e.args if not isinstance(e.args, list) else (e.args[0] if e.args else ""))))
+
+    async def refus_micro(_e):
+        etat_conv["actif"] = False
+        bouton_conv.text = "Démarrer la conversation vocale"
+        bouton_conv.props("icon=mic color=primary")
+        ui.notify("Le micro est refusé : autorise-le dans les réglages du site de ton navigateur.", type="warning")
+
+    ui.on("jarvis_voix_erreur", refus_micro)
+    ui.on("jarvis_micro_clic", lambda _e: basculer_conversation())
+    etat_conv = {"actif": False}
+
+    async def basculer_conversation():
+        if etat_conv["actif"]:
+            ui.run_javascript("window.__convArreter()")
+            etat_conv["actif"] = False
+            bouton_conv.text = "Démarrer la conversation vocale"
+            bouton_conv.props("icon=mic color=primary")
+            ui.notify("Conversation arrêtée : le micro est fermé.", type="info")
+            return
+        if not await _valide(
+            "Conversation vocale",
+            "Le micro reste ouvert tant que tu ne l'arrêtes pas : tu parles, Jarvis répond à voix haute, puis il t'écoute de nouveau. La reconnaissance vocale est faite par ton "
+            "navigateur (Chrome, Edge ou Safari), qui peut envoyer ta voix à son éditeur. Jarvis lui-même n'enregistre rien. Tu peux arrêter à tout moment avec le même bouton.",
+            "Démarrer",
+        ):
+            return
+        if not await ui.run_javascript("window.__voix && window.__voix.actif"):
+            ui.notify("Astuce : active la voix (bouton en haut) pour que Jarvis réponde à voix haute.", type="info")
+        resultat = await ui.run_javascript("window.__convDemarrer()")
+        if resultat in ("ok", "deja"):
+            etat_conv["actif"] = True
+            bouton_conv.text = "Arrêter la conversation"
+            bouton_conv.props("icon=mic_off color=negative")
+            ui.notify("Je t'écoute… parle quand tu veux.", type="positive")
+        else:
+            raisons = {
+                "non_supporte": "Ce navigateur ne sait pas écouter en continu. Utilise Chrome, Edge ou Safari.",
+                "non_securise": "Le micro demande une adresse sécurisée : il marche sur l'ordinateur (localhost) mais pas en http depuis le téléphone.",
+            }
+            ui.notify(raisons.get(resultat, "Le micro n'a pas pu démarrer."), type="warning")
 
     micro_accepte = {"ok": False}
 
@@ -258,6 +372,24 @@ def _zone_accueil(reglages: dict, rafraichir, local: bool) -> None:
         champ = ui.input(placeholder="Ex. : quel est le tarif pour une toiture ?").classes("grow").props("outlined dense").on("keydown.enter", demander)
         ui.button(icon="mic", on_click=ecouter).props("round color=secondary").tooltip("Parler à Jarvis (micro)")
         ui.button(icon="send", on_click=demander).props("round color=primary").tooltip("Demander")
+    bouton_conv = ui.button("Démarrer la conversation vocale", icon="mic", on_click=basculer_conversation).props("color=primary no-caps").classes("w-full mt-2")
+    ui.button("Télécharger l'application sur mon téléphone", icon="download", on_click=_installer_ecran_accueil).props("color=orange no-caps").classes("w-full")
+    zones.bandeau_alertes(reglages, local)
+
+    async def init_conv():
+        if await ui.run_javascript("!!(window.__conv && window.__conv.actif)"):
+            etat_conv["actif"] = True
+            bouton_conv.text = "Arrêter la conversation"
+            bouton_conv.props("icon=mic_off color=negative")
+
+    async def annoncer():
+        alertes = zones.textes_alertes(reglages)
+        if alertes and not await ui.run_javascript("(window.__alertesDites ? true : (window.__alertesDites = true, false))"):
+            ui.notify(" ".join(alertes), type="warning", multi_line=True, close_button=True, timeout=12000)
+            await _dire(" ".join(alertes), local)
+
+    ui.timer(0.5, init_conv, once=True)
+    ui.timer(2.0, annoncer, once=True)
     _zone_connexions(reglages, rafraichir)
 
 
@@ -523,8 +655,8 @@ async def _rangement_auto(reglages: dict, chantier: Path, role: str, fichier: Pa
 
 
 def _zone_depot(reglages: dict, rafraichir) -> None:
-    ui.label("Déposer un devis ou une facture").classes("text-lg font-bold")
-    ui.label("PDF ou photo. La lecture se fait sur cet ordinateur, rien n'est envoyé ailleurs.").classes("text-sm text-gray-600")
+    ui.label("Lire un devis ou un papier reçu").classes("text-lg font-bold")
+    ui.label("PDF ou photo : Jarvis lit le montant, la TVA, l'adresse et les infos clés, tu vérifies et corriges. La lecture se fait sur cet ordinateur, rien n'est envoyé ailleurs.").classes("text-sm text-gray-600")
     type_doc = ui.radio({"devis": "C'est un devis (nouveau chantier)", "facture": "C'est une facture (pour un chantier existant)"}, value="devis").props("inline")
     zone = ui.column().classes("w-full")
 
@@ -597,142 +729,6 @@ def _fiche_lecture(reglages: dict, devis: Devis, chemin: Path, type_doc: str, ra
                 rafraichir()
 
             ui.button("Ranger cette facture", icon="receipt_long", on_click=ranger).props("color=primary no-caps")
-
-
-def _zone_chantiers(reglages: dict, rafraichir, local: bool) -> None:
-    ui.separator().classes("my-4")
-    ui.label("Mes chantiers").classes("text-lg font-bold")
-    liste = dossiers.lister_chantiers(reglages)
-    etapes = reglages["etapes_du_suivi"]
-    if not liste:
-        ui.label("Aucun chantier pour le moment. Dépose un devis ci-dessus.").classes("text-gray-600")
-        return
-    for chantier in liste:
-        suivi = dossiers.lire_suivi(chantier)
-        position = etapes.index(suivi["etape"]) + 1 if suivi["etape"] in etapes else 1
-        devis = suivi["devis"][0] if suivi["devis"] else {}
-        photos = suivi.get("photos_par_rubrique", {})
-        with ui.card().classes("w-full"):
-            ui.label(chantier.name).classes("font-bold")
-            ttc = devis.get("total_ttc")
-            ui.label(f"Étape : {suivi['etape']} ({position}/{len(etapes)}) · TTC : {ttc if ttc is not None else '?'} € · photos avant : {len(photos.get('avant', []))} · après : {len(photos.get('apres', []))}").classes("text-sm text-gray-700")
-            ui.linear_progress(value=position / len(etapes), show_value=False).props("rounded size=10px")
-
-            async def avancer(c=chantier):
-                if await _valide("Étape suivante", f"Passer « {c.name} » à l'étape suivante ?", "Passer à l'étape suivante"):
-                    try:
-                        dossiers.avancer(reglages, c)
-                    except ValueError as e:
-                        ui.notify(str(e), type="warning")
-                    rafraichir()
-
-            async def vers_drive(c=chantier):
-                if not _drive_connecte():
-                    ui.notify("Connecte d'abord un Google Drive (onglet Accueil).", type="warning")
-                    return
-                if await _valide("Envoyer dans mon Drive", f"Copier le dossier « {c.name} » dans ton Google Drive (dossier « {reglages['nom_dossier_drive']} ») ?", "Envoyer"):
-                    from . import drive
-
-                    n = await run.io_bound(drive.envoyer_dossier, reglages, c)
-                    ui.notify(f"{n} fichier(s) envoyé(s).", type="positive")
-
-            liés = contacts.contacts_du_chantier(reglages, chantier.name)
-            if liés:
-                ui.label("Contacts : " + ", ".join(c["valeurs"].get("nom", "?") for c in liés)).classes("text-sm")
-            connectes = {d["id"]: d["nom"] for d in drives.lister(reglages) if d["connecte"]}
-            if len(connectes) > 1:
-
-                def choisir_drive(e, c=chantier):
-                    drives.choisir_pour_chantier(reglages, c, e.value)
-                    ui.notify("Drive choisi pour ce chantier.", type="positive")
-
-                ui.select(connectes, label="Ranger ce chantier dans le Drive", value=suivi.get("drive") if suivi.get("drive") in connectes else next(iter(connectes)), on_change=choisir_drive).classes("w-full")
-            with ui.row().classes("gap-2 flex-wrap"):
-                ui.button("Ouvrir le dossier", icon="folder_open", on_click=lambda c=chantier: _ouvrir_dossier(c, local)).props("flat no-caps")
-                ui.button("Étape suivante", icon="arrow_forward", on_click=avancer).props("flat no-caps")
-                ui.button("Envoyer dans mon Drive", icon="cloud_upload", on_click=vers_drive).props("flat no-caps")
-            for rubrique, libelle in (("avant", "Photos AVANT les travaux"), ("apres", "Photos APRÈS les travaux")):
-
-                async def photos_recues(e, c=chantier, rb=rubrique):
-                    tmp = await _recevoir(e, "jarvis-photo-")
-                    dossiers.ajouter_photos(reglages, c, [tmp], rb)
-                    ui.notify("Photo ajoutée au chantier.", type="positive")
-                    await _rangement_auto(reglages, c, rb, c / dossiers.nom_role(reglages, rb) / tmp.name)
-
-                ui.upload(label=libelle, auto_upload=True, multiple=True, on_upload=photos_recues).props('accept="image/*" flat bordered').classes("w-full")
-
-
-# ───────────────────────────── Préparer un devis ─────────────────────────────
-def _zone_devis(reglages: dict, rafraichir) -> None:
-    ui.label("Préparer un devis").classes("text-lg font-bold")
-    ui.label("Jarvis calcule les totaux et prépare un PDF. C'est un brouillon : tu vérifies tout avant de l'envoyer. Rien n'est envoyé par Jarvis.").classes("text-sm text-gray-600")
-    client = ui.input("Client").classes("w-full")
-    adresse_client = ui.input("Adresse du client").classes("w-full")
-    adresse_chantier = ui.input("Adresse du chantier").classes("w-full")
-    telephone = ui.input("Téléphone du client (pour WhatsApp)").classes("w-full").props("inputmode=tel")
-    numero = ui.input("Numéro du devis", value=f"D-{__import__('datetime').date.today():%Y%m%d}-1").classes("w-full")
-    lignes: list[dict] = [{"designation": "", "quantite": 1.0, "prix": 0.0, "tva": 20.0}]
-    zone_lignes = ui.column().classes("w-full")
-    total = ui.label("").classes("font-bold")
-    resultat = ui.column().classes("w-full")
-
-    def courant() -> devis_prepare.DevisPrepare:
-        return devis_prepare.DevisPrepare(
-            client=client.value or "",
-            adresse_client=adresse_client.value or "",
-            adresse_chantier=adresse_chantier.value or "",
-            numero=numero.value or "",
-            lignes=[devis_prepare.Ligne(l["designation"] or "", float(l["quantite"] or 0), float(l["prix"] or 0), float(l["tva"] or 0)) for l in lignes],
-        )
-
-    def maj_total():
-        d = courant()
-        total.text = f"Total HT {devis_prepare.eur(d.total_ht)} · TVA {devis_prepare.eur(d.total_tva)} · Total TTC {devis_prepare.eur(d.total_ttc)}"
-
-    @ui.refreshable
-    def tracer_lignes():
-        for i, l in enumerate(lignes):
-            with ui.card().classes("w-full").props("flat bordered"):
-                ui.input("Désignation (travaux)", value=l["designation"], on_change=lambda e, l=l: (l.update(designation=e.value), maj_total())).classes("w-full")
-                with ui.row().classes("w-full no-wrap gap-2"):
-                    ui.number("Quantité", value=l["quantite"], min=0, on_change=lambda e, l=l: (l.update(quantite=e.value or 0), maj_total())).classes("w-1/3")
-                    ui.number("Prix unitaire HT (€)", value=l["prix"], min=0, on_change=lambda e, l=l: (l.update(prix=e.value or 0), maj_total())).classes("w-1/3")
-                    ui.number("TVA (%)", value=l["tva"], min=0, on_change=lambda e, l=l: (l.update(tva=e.value or 0), maj_total())).classes("w-1/3")
-                if len(lignes) > 1:
-                    ui.button("Retirer cette ligne", icon="remove_circle_outline", on_click=lambda i=i: (lignes.pop(i), tracer_lignes.refresh(), maj_total())).props("flat dense no-caps")
-
-    with zone_lignes:
-        tracer_lignes()
-    ui.button("Ajouter une ligne", icon="add", on_click=lambda: (lignes.append({"designation": "", "quantite": 1.0, "prix": 0.0, "tva": 20.0}), tracer_lignes.refresh())).props("flat no-caps")
-    maj_total()
-
-    async def preparer():
-        d = courant()
-        points = devis_prepare.verifier(d)
-        resultat.clear()
-        with resultat:
-            if points:
-                ui.label("À vérifier avant de continuer : " + " ; ".join(points)).classes("text-orange-700")
-                return
-        chantiers = dossiers.lister_chantiers(reglages)
-        if not await _valide("Créer le PDF du devis", f"Jarvis va écrire le PDF « Devis {d.numero} {d.client} » sur cet ordinateur (dossier « Devis préparés »). Rien n'est envoyé.", "Créer le PDF"):
-            return
-        reglages_pdf = {**reglages, "entreprise": contacts.entreprise_pour_devis(reglages)}
-        chemin = await run.io_bound(devis_prepare.creer_pdf, reglages_pdf, d, None)
-        with resultat:
-            with ui.card().classes("w-full"):
-                ui.label(f"Devis prêt à vérifier : {chemin.name}").classes("font-bold")
-                ui.label(f"Total TTC {devis_prepare.eur(d.total_ttc)}").classes("text-sm")
-                ui.label(devis_prepare.message_devis(reglages, d)).classes("whitespace-pre-line text-sm border rounded p-2")
-                lien = devis_prepare.lien_whatsapp(reglages, d, telephone.value)
-                if not devis_prepare.numero_whatsapp(telephone.value, reglages.get("indicatif_pays", "33")):
-                    ui.label("Pas de numéro valide : WhatsApp s'ouvrira et tu choisiras le contact.").classes("text-xs text-orange-700")
-                with ui.row().classes("gap-2 flex-wrap"):
-                    ui.button("Ouvrir le PDF pour le vérifier", icon="picture_as_pdf", on_click=lambda: os.startfile(str(chemin)) if hasattr(os, "startfile") else None).props("flat no-caps")
-                    ui.button("Envoyer par WhatsApp", icon="chat", on_click=lambda: ui.navigate.to(lien, new_tab=True)).props("color=positive no-caps").tooltip("Ouvre WhatsApp avec le message prêt : c'est toi qui envoies, et tu joins le PDF.")
-                ui.label("WhatsApp s'ouvre avec le message déjà écrit : c'est toi qui appuies sur « envoyer » et qui joins le PDF.").classes("text-xs text-gray-600")
-
-    ui.button("Préparer le devis (PDF)", icon="description", on_click=preparer).props("color=primary no-caps")
 
 
 # ───────────────────────────── Rangement ─────────────────────────────
@@ -896,10 +892,138 @@ def _zone_contacts(reglages: dict, rafraichir) -> None:
 def _zone_entreprise(reglages: dict, rafraichir) -> None:
     ui.label("Mon entreprise").classes("text-lg font-bold")
     ui.label("Ces informations servent en haut de tes devis (PDF). Elles restent sur cet ordinateur.").classes("text-sm text-gray-600")
+    zones.bouton_logo(reglages, rafraichir)
     d = contacts.charger_entreprise(reglages)
     _champs_fiche(d, d["valeurs"], d, lambda: contacts.sauver_entreprise(reglages, d), rafraichir, d["libelles"])
 
 
+def charger_comptabilite_vehicules(reglages: dict) -> list[str]:
+    return list(comptabilite.charger(reglages)["vehicules"])
+
+
+# ───────────────────────────── Comptabilité ─────────────────────────────
+def _zone_comptabilite(reglages: dict, rafraichir) -> None:
+    import datetime as dt
+
+    ui.label("Dépenses et entrées (comptabilité)").classes("text-lg font-bold")
+    ui.label("Entrées et dépenses mois par mois, solde, factures clients à payer et TVA récupérable sur tes achats. Tout reste sur cet ordinateur.").classes("text-sm text-gray-600")
+    ui.label(comptabilite.RAPPEL_JUSTIFICATIFS).classes("text-sm font-bold text-orange-800 border border-orange-300 rounded p-2 bg-orange-50")
+    mois = ui.input("Mois (AAAA-MM)", value=dt.date.today().strftime("%Y-%m")).classes("w-full").props("dense")
+    zone = ui.column().classes("w-full")
+
+    @ui.refreshable
+    def bilan():
+        m = (mois.value or "").strip()
+        try:
+            r = comptabilite.resume_mois(reglages, m)
+        except Exception:
+            ui.label("Écris le mois comme 2026-03.").classes("text-orange-700")
+            return
+        with ui.card().classes("w-full"):
+            ui.label(f"Mois {m}").classes("font-bold")
+            ui.label(f"Entrées : {devis_prepare.eur(r['entrees'])}   ·   Dépenses : {devis_prepare.eur(r['depenses'])}   ·   Solde du mois : {devis_prepare.eur(r['solde'])}")
+            ui.label(f"Solde total : {devis_prepare.eur(comptabilite.solde_total(reglages))}").classes("text-sm text-gray-700")
+            ui.label(f"TVA collectée : {devis_prepare.eur(r['tva_collectee'])}   ·   TVA récupérable sur les achats justifiés : {devis_prepare.eur(r['tva_recuperable'])}").classes("text-sm")
+            if r["sans_justificatif"]:
+                ui.label(f"⚠ {len(r['sans_justificatif'])} dépense(s) sans justificatif : TVA à justifier {devis_prepare.eur(r['tva_a_justifier'])} (pas récupérable tant qu'il manque la facture).").classes("text-sm text-orange-700")
+            ui.label("Indicatif : fais valider ces chiffres par ton comptable.").classes("text-xs text-gray-500")
+        zones.bloc_couts(reglages, m, rafraichir)
+        for e in comptabilite.ecritures_du_mois(reglages, m):
+            with ui.row().classes("items-center w-full justify-between border rounded p-2 no-wrap"):
+                ui.label(f"{e['date']} · {'＋' if e['sens'] == 'entree' else '－'} {devis_prepare.eur(e['montant_ttc'])} · {e['libelle']}" + (f" ({e['tiers']})" if e["tiers"] else "")).classes("grow text-sm")
+                if e["sens"] == "depense":
+                    if e["justificatif"]:
+                        ui.badge("justificatif ✓", color="positive")
+                    else:
+
+                        async def joindre_fichier(ev, eid=e["id"]):
+                            chemin = await _recevoir(ev, "jarvis-justif-")
+                            comptabilite.ajouter_justificatif(reglages, eid, chemin)
+                            ui.notify("Justificatif rangé.", type="positive")
+                            rafraichir()
+
+                        ui.upload(label="Ajouter le justificatif", auto_upload=True, on_upload=joindre_fichier).props('accept=".pdf,.jpg,.jpeg,.png" flat bordered dense').classes("w-48")
+
+                async def retirer(eid=e["id"], lib=e["libelle"]):
+                    if await _valide("Retirer cette ligne", f"Retirer « {lib} » de la liste ? Le fichier justificatif, s'il existe, reste sur ton ordinateur.", "Retirer"):
+                        comptabilite.retirer_ecriture(reglages, eid)
+                        rafraichir()
+
+                ui.button(icon="delete_outline", on_click=retirer).props("flat round dense").tooltip("Retirer de la liste")
+
+    with zone:
+        bilan()
+    mois.on_value_change(lambda _e: bilan.refresh())
+
+    async def ajouter():
+        with ui.dialog() as fenetre, ui.card().classes("w-full max-w-md"):
+            ui.label("Ajouter une entrée ou une dépense").classes("text-lg font-bold")
+            sens = ui.toggle({"entree": "Entrée", "depense": "Dépense"}, value="depense")
+            date = ui.input("Date (AAAA-MM-JJ)", value=dt.date.today().isoformat()).classes("w-full")
+            libelle = ui.input("Libellé (ex. Achat de tuiles)").classes("w-full")
+            montant = ui.number("Montant TTC (€)", min=0, format="%.2f").classes("w-full")
+            taux = ui.select({str(t): f"{t} %" for t in comptabilite.TAUX_TVA}, value="20.0", label="Taux de TVA").classes("w-full")
+            tiers = ui.input("Fournisseur ou client").classes("w-full")
+            categorie = ui.select(["", *comptabilite.CATEGORIES_VEHICULE, "Matériel", "Sous-traitance", "Formation", "Ventes"], value="", label="Catégorie (ex. Gasoil)").classes("w-full")
+            vehicule = ui.select(["", *charger_comptabilite_vehicules(reglages)], value="", label="Véhicule concerné (gasoil, entretien…)", with_input=True, new_value_mode="add-unique").classes("w-full")
+            with ui.row().classes("justify-end w-full"):
+                ui.button("Annuler", on_click=lambda: fenetre.submit(None)).props("flat no-caps")
+                ui.button("Enregistrer", on_click=lambda: fenetre.submit((sens.value, date.value, libelle.value, montant.value, taux.value, tiers.value, categorie.value or "", vehicule.value or ""))).props("color=primary no-caps")
+        res = await fenetre
+        if not res:
+            return
+        try:
+            comptabilite.ajouter_ecriture(reglages, res[1].strip(), res[0], res[2] or "Sans libellé", float(res[3] or 0), float(res[4]), categorie=res[6], tiers=res[5] or "", vehicule=res[7])
+            if res[7]:
+                comptabilite.ajouter_vehicule(reglages, res[7])
+        except ValueError as erreur:
+            ui.notify(f"Vérifie la ligne : {erreur}", type="warning")
+            return
+        ui.notify("Ligne enregistrée.", type="positive")
+        rafraichir()
+
+    ui.button("Ajouter une entrée ou une dépense", icon="add", on_click=ajouter).props("color=primary no-caps")
+
+    ui.separator().classes("my-3")
+    ui.label("Factures clients à payer").classes("font-bold")
+    for f in comptabilite.a_payer(reglages):
+        with ui.row().classes("items-center w-full justify-between border rounded p-2 no-wrap"):
+            ui.label(f"{f['client']} · facture {f['numero']} · {devis_prepare.eur(f['montant_ttc'])} · échéance {f['echeance']}" + (f" · EN RETARD de {f['retard_jours']} jours" if f["retard_jours"] else "")).classes("grow text-sm" + (" text-red-700" if f["retard_jours"] else ""))
+
+            async def payee(fid=f["id"], num=f["numero"]):
+                if await _valide("Facture payée", f"Marquer la facture {num} comme payée ? Une entrée du même montant sera ajoutée à ta comptabilité.", "Oui, elle est payée"):
+                    comptabilite.marquer_payee(reglages, fid)
+                    rafraichir()
+
+            ui.button("Payée", icon="check", on_click=payee).props("flat dense no-caps color=positive")
+    if not comptabilite.a_payer(reglages):
+        ui.label("Aucune facture en attente.").classes("text-sm text-gray-600")
+
+    async def nouvelle_facture():
+        with ui.dialog() as fenetre, ui.card().classes("w-full max-w-md"):
+            ui.label("Facture client à payer").classes("text-lg font-bold")
+            client = ui.input("Client").classes("w-full")
+            numero = ui.input("Numéro de facture").classes("w-full")
+            montant = ui.number("Montant TTC (€)", min=0, format="%.2f").classes("w-full")
+            date = ui.input("Date de la facture (AAAA-MM-JJ)", value=dt.date.today().isoformat()).classes("w-full")
+            echeance = ui.input("Échéance (AAAA-MM-JJ)", value=(dt.date.today() + dt.timedelta(days=30)).isoformat()).classes("w-full")
+            with ui.row().classes("justify-end w-full"):
+                ui.button("Annuler", on_click=lambda: fenetre.submit(None)).props("flat no-caps")
+                ui.button("Enregistrer", on_click=lambda: fenetre.submit((client.value, numero.value, montant.value, date.value, echeance.value))).props("color=primary no-caps")
+        res = await fenetre
+        if not res:
+            return
+        try:
+            comptabilite.ajouter_facture(reglages, res[0] or "Client", res[1] or "sans numéro", float(res[2] or 0), res[3].strip(), res[4].strip())
+        except ValueError as erreur:
+            ui.notify(f"Vérifie la facture : {erreur}", type="warning")
+            return
+        rafraichir()
+
+    ui.button("Ajouter une facture à payer", icon="receipt_long", on_click=nouvelle_facture).props("flat no-caps")
+
+
+# ───────────────────────────── Employés ─────────────────────────────
 # ───────────────────────────── Former mon Jarvis ─────────────────────────────
 def _zone_formation(reglages: dict, rafraichir) -> None:
     ui.label("Former mon Jarvis").classes("text-lg font-bold")
@@ -918,6 +1042,25 @@ def _zone_formation(reglages: dict, rafraichir) -> None:
             ui.notify(f"Ajout impossible : {erreur if isinstance(erreur, ValueError) else type(erreur).__name__}", type="negative")
         rafraichir()
 
+    zones.bloc_references(reglages, rafraichir)
+    with ui.card().classes("w-full").props("flat bordered"):
+        ui.label("Former mon Jarvis avec les données de mon entreprise").classes("font-bold")
+        ui.markdown(
+            "Remplis d'abord ces rubriques, chacune dans son onglet : **Entreprise**, **Équipe** (formations), **Contacts** (clients), **Chantiers** (devis, photos, suivi), "
+            "**Matériel**, **Dépenses et entrées** (véhicules, paies). Puis clique ci-dessous : Jarvis les apprend (dans la mémoire de ce client seulement). Ensuite il sait répondre, par exemple : « qui travaille sur le chantier "
+            "Dupont ? », « quel est le montant du devis de Mme Martin ? » ou « combien de TVA puis-je récupérer ce mois-ci ? ». Relance cette synchronisation après avoir ajouté des données."
+        ).classes("text-sm")
+
+        async def apprendre():
+            if not await _valide("Mettre à jour la mémoire", "Jarvis va relire les données de ce client (entreprise, employés, contacts, chantiers, comptabilité) et remplacer ses anciens textes automatiques. Tes propres documents ne sont pas touchés.", "Mettre à jour"):
+                return
+            resultat = await run.io_bound(synchro_memoire.synchroniser, reglages)
+            appris = [f"{r} ({n})" for r, n in resultat.items() if n]
+            vides = [r for r, n in resultat.items() if not n]
+            ui.notify("Appris : " + (", ".join(appris) or "rien pour le moment") + (f". À remplir : {', '.join(vides)}." if vides else "."), type="positive" if appris else "warning", multi_line=True)
+            rafraichir()
+
+        ui.button("Ajouter mes données à la mémoire de Jarvis", icon="psychology", on_click=apprendre).props("color=primary no-caps")
     ui.upload(label="Touche ici pour ajouter un document", auto_upload=True, multiple=True, on_upload=recu, max_file_size=40_000_000).props(f'accept="{EXTENSIONS_CONNAISSANCES}" flat bordered').classes("w-full")
     docs = connaissances.lister(reglages)
     if not docs:
@@ -977,28 +1120,39 @@ def page_principale(request: Request) -> None:
                 ui.button("Entrer", on_click=verifier).props("color=primary").classes("w-full")
             return
 
+    memoire = {"onglet": "Accueil"}  # l'onglet ouvert est gardé quand la page se rafraîchit (ex. après avoir créé un devis)
+
     @ui.refreshable
     def contenu() -> None:
         r = charger_reglages()
-        with ui.tabs().classes("w-full").props("dense scrollable") as onglets:
+        with ui.tabs(value=memoire["onglet"], on_change=lambda e: memoire.update(onglet=e.value)).classes("w-full").props("dense scrollable") as onglets:
             t1 = ui.tab("Accueil", icon="home")
             t2 = ui.tab("Chantiers", icon="construction")
             t3 = ui.tab("Devis", icon="description")
             t4 = ui.tab("Rangement", icon="folder")
+            t9 = ui.tab("Dépenses et entrées", icon="account_balance")
+            t10 = ui.tab("Équipe", icon="badge")
+            t11 = ui.tab("Matériel", icon="hardware")
             t7 = ui.tab("Contacts", icon="contacts")
             t8 = ui.tab("Entreprise", icon="business")
             t5 = ui.tab("Former mon Jarvis", icon="school")
             t6 = ui.tab("Aide", icon="help")
-        with ui.tab_panels(onglets, value=t1).classes("w-full"):
+        with ui.tab_panels(onglets, value=memoire["onglet"]).classes("w-full"):
             with ui.tab_panel(t1):
                 _zone_accueil(r, contenu.refresh, local)
             with ui.tab_panel(t2):
                 _zone_depot(r, contenu.refresh)
-                _zone_chantiers(r, contenu.refresh, local)
+                zones.zone_chantiers(r, contenu.refresh, local)
             with ui.tab_panel(t3):
-                _zone_devis(r, contenu.refresh)
+                zones.zone_devis(r, contenu.refresh, local)
             with ui.tab_panel(t4):
                 _zone_rangement(r, contenu.refresh)
+            with ui.tab_panel(t9):
+                _zone_comptabilite(r, contenu.refresh)
+            with ui.tab_panel(t10):
+                zones.zone_employes(r, contenu.refresh)
+            with ui.tab_panel(t11):
+                zones.zone_materiel(r, contenu.refresh, local)
             with ui.tab_panel(t7):
                 _zone_contacts(r, contenu.refresh)
             with ui.tab_panel(t8):

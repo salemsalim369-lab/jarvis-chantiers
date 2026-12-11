@@ -10,20 +10,24 @@ from typing import Any
 
 import yaml
 
+from . import profils
+
 RACINE_PROJET = Path(__file__).resolve().parent.parent
-FICHIER_REGLAGES = RACINE_PROJET / "reglages.yaml"
+# Profil du client (variable JARVIS_PROFIL, posée par Jarvis.bat) : son fichier de réglages à lui ; sans profil, l'ancien fonctionnement (reglages.yaml du programme)
+_PROFIL = profils.profil_actif()
+FICHIER_REGLAGES = profils.fichier_reglages(_PROFIL) if _PROFIL else RACINE_PROJET / "reglages.yaml"
 
 # Valeurs par défaut : utilisées si une ligne manque dans reglages.yaml
 PAR_DEFAUT: dict[str, Any] = {
     "dossier_des_chantiers": str(Path.home() / "Documents" / "Mes chantiers"),
     "nom_dossier_drive": "Jarvis Chantiers",
     "etapes_du_suivi": ["devis reçu", "chantier en cours", "terminé"],
-    "sous_dossiers": ["devis", "photos avant", "photos après", "factures"],
+    "sous_dossiers": ["devis", "photos avant", "photos après", "factures", "documents"],
     "recherche_gmail": "has:attachment (devis OR facture) newer_than:365d",
     "extensions_lues": ["pdf", "jpg", "jpeg", "png"],
     "nombre_maximum_de_mails": 25,
     "langue_ocr": "fr",
-    "fichier_client_google": str(Path.home() / "jarvis-chantiers-secrets" / "client_google.json"),
+    "fichier_client_google": str(Path.home() / "jarvis-chantiers-secrets" / (_PROFIL or ".") / "client_google.json"),
     "modeles_de_messages": {
         "demande_de_devis": "Bonjour,\n\nJe souhaiterais recevoir un devis pour les travaux suivants : {travaux}.\nLe chantier se situe : {adresse}.\n\nMerci d'avance,\n{signature}",
         "relance": "Bonjour,\n\nJe me permets de revenir vers vous au sujet du devis {numero}. Pouvez-vous me confirmer vos disponibilités ?\n\nCordialement,\n{signature}",

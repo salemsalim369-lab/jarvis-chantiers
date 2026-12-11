@@ -13,7 +13,9 @@ import keyring
 
 from .google_acces import identifiants
 
-SERVICE = "jarvis-chantiers"
+from . import profils
+
+SERVICE = "jarvis-chantiers" + profils.suffixe_coffre()  # un coffre par client : les jetons ne se mélangent jamais
 UTILISATEUR_CALENDLY = "jeton-calendly"
 
 

@@ -16,7 +16,9 @@ from pathlib import Path
 
 import keyring
 
-SERVICE = "jarvis-chantiers"
+from . import profils
+
+SERVICE = "jarvis-chantiers" + profils.suffixe_coffre()  # un coffre par client : les jetons ne se mélangent jamais
 # Un jeton par service : tu connectes (et déconnectes) Gmail, Drive et l'agenda séparément, chacun avec son droit minimum.
 PORTEES_PAR_SERVICE = {
     "gmail": ["https://www.googleapis.com/auth/gmail.readonly"],  # lire les mails et pièces jointes (aucun envoi, aucune suppression)

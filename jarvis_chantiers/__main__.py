@@ -71,6 +71,7 @@ def principal(argv: list[str] | None = None) -> int:
         p = sp.add_parser(nom, help=aide)
         p.add_argument("fichier")
     sp.add_parser("interface", help="ouvre l'interface dans le navigateur")
+    sp.add_parser("lancer", help="choisit le client puis ouvre son Jarvis (utilisé par Jarvis.bat)")
     sp.add_parser("suivi", help="liste les chantiers et leur étape")
     p = sp.add_parser("avancer", help="passe un chantier à l'étape suivante")
     p.add_argument("chantier")
@@ -88,6 +89,16 @@ def principal(argv: list[str] | None = None) -> int:
     p.add_argument("modele", nargs="?")
     a = ap.parse_args(argv)
     reglages = charger_reglages()
+
+    if a.commande == "lancer":
+        import os
+        import subprocess
+
+        from . import profils
+
+        nom = profils.choisir_dans_la_console()
+        print(f"\n  Jarvis de « {nom} » : ses données sont dans {profils.dossier_profil(nom)}\n")
+        return subprocess.call([sys.executable, "-m", "jarvis_chantiers", "interface"], env={**os.environ, profils.VARIABLE: nom})
 
     if a.commande == "interface":
         from .interface import demarrer

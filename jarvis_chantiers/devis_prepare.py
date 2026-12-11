@@ -41,6 +41,8 @@ class DevisPrepare:
     date: str = field(default_factory=lambda: dt.date.today().isoformat())
     validite_jours: int = 30
     notes: str = ""
+    contact_client: str = ""
+    conditions: str = ""
 
     @property
     def total_ht(self) -> float:
@@ -95,12 +97,26 @@ def creer_pdf(reglages: dict, d: DevisPrepare, chantier: Path | None = None) -> 
     st = getSampleStyleSheet()
     e = reglages.get("entreprise") or {}
     doc = SimpleDocTemplate(str(chemin), pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm, topMargin=16 * mm, bottomMargin=16 * mm, title=f"Devis {d.numero}")
-    el = [Paragraph(f"<b>{e.get('nom') or 'Mon entreprise'}</b>", st["Title"])]
+    el = []
+    logo = e.get("logo")
+    if logo and Path(logo).is_file():
+        try:
+            from reportlab.platypus import Image as ImagePdf
+
+            image = ImagePdf(str(logo))
+            ratio = image.imageWidth / image.imageHeight if image.imageHeight else 1
+            image.drawWidth = min(22 * mm * ratio, 60 * mm)
+            image.drawHeight = image.drawWidth / ratio
+            image.hAlign = "LEFT"
+            el.append(image)
+        except Exception:
+            pass  # un logo illisible n'empêche jamais de créer le document
+    el.append(Paragraph(f"<b>{e.get('nom') or 'Mon entreprise'}</b>", st["Title"]))
     coord = " · ".join(x for x in (e.get("adresse"), f"SIRET {e['siret']}" if e.get("siret") else "", e.get("telephone"), e.get("email")) if x)
     if coord:
         el.append(Paragraph(coord, st["Normal"]))
     el += [Spacer(1, 8), Paragraph(f"<b>DEVIS {d.numero}</b> — {d.date} (valable {d.validite_jours} jours)", st["Heading2"])]
-    el.append(Paragraph(f"Client : <b>{d.client}</b><br/>{d.adresse_client}", st["Normal"]))
+    el.append(Paragraph(f"Client : <b>{d.client}</b><br/>{d.adresse_client}" + (f"<br/>{d.contact_client}" if d.contact_client else ""), st["Normal"]))
     if d.adresse_chantier:
         el.append(Paragraph(f"Adresse du chantier : {d.adresse_chantier}", st["Normal"]))
     el.append(Spacer(1, 10))
@@ -123,6 +139,8 @@ def creer_pdf(reglages: dict, d: DevisPrepare, chantier: Path | None = None) -> 
         )
     )
     el.append(t)
+    if d.conditions:
+        el += [Spacer(1, 10), Paragraph("<b>Conditions</b><br/>" + d.conditions.replace("\n", "<br/>"), st["Normal"])]
     if d.notes:
         el += [Spacer(1, 10), Paragraph(d.notes.replace("\n", "<br/>"), st["Normal"])]
     if e.get("mentions"):
@@ -160,3 +178,10 @@ def lien_whatsapp(reglages: dict, d: DevisPrepare, telephone: str = "") -> str:
     num = numero_whatsapp(telephone, reglages.get("indicatif_pays", "33"))
     base = f"https://wa.me/{num}" if num else "https://wa.me/"
     return f"{base}?text={urllib.parse.quote(message_devis(reglages, d))}"
+
+
+def lien_whatsapp_texte(reglages: dict, texte: str, telephone: str = "") -> str:
+    """Lien WhatsApp avec un texte prêt. Jarvis n'envoie rien : tu appuies sur « envoyer » et tu joins le fichier."""
+    num = numero_whatsapp(telephone, reglages.get("indicatif_pays", "33"))
+    base = f"https://wa.me/{num}" if num else "https://wa.me/"
+    return f"{base}?text={urllib.parse.quote(texte)}"
